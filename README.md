@@ -10,6 +10,7 @@ A personal collection of [Claude Code skills](https://docs.claude.com/en/docs/cl
 | [implement-plan](implement-plan/) | Implements an agreed plan autonomously and end to end (tests, trimming with `trim-change`, full test run, self-review), and only interrupts for true showstoppers. Runs on Sonnet, since the plan already holds the hard decisions. |
 | [implement-issue](implement-issue/) | Implements a Linear or GitHub issue from just its identifier, with effort scaled to the issue: a small fix gets a regression test and a commit, a larger issue is reviewed with `/merge-request-review` in an independent sub-agent and delivered as a pull request that only needs to be read and merged. |
 | [merge-request-review](merge-request-review/) | Reviews the current branch against its target branch and writes a short review comment, ready for the pull request, covering correctness, security, performance, test coverage and the project's conventions. `implement-issue` runs it in an independent sub-agent. |
+| [polish-ui](polish-ui/) | Builds or changes a user interface (web, desktop or mobile) so it needs no second round: designs it first, captures screenshots of every state, size and theme, and has a fresh sub-agent judge only the screenshots, fixing and re-capturing until a round finds nothing worth fixing. |
 | [trim-change](trim-change/) | Makes a working change simpler and smaller: applies and commits the trims that keep the behavior, and hands larger refactorings and behavior cuts to you to decide. Runs inside `implement-issue` between the checks and the review. |
 
 ## Installation
@@ -19,7 +20,7 @@ On Windows, link the skill folders into your personal skills folder with PowerSh
 ```powershell
 $skills = "$env:USERPROFILE\.claude\skills"
 New-Item -ItemType Directory -Force $skills | Out-Null
-foreach ($skill in "decide-together", "implement-plan", "implement-issue", "merge-request-review", "trim-change") {
+foreach ($skill in "decide-together", "implement-plan", "implement-issue", "merge-request-review", "polish-ui", "trim-change") {
     New-Item -ItemType Junction -Path "$skills\$skill" -Target "$PWD\$skill"
 }
 ```
@@ -120,6 +121,19 @@ The skill:
 It needs the Linear MCP server for Linear issues, the `gh` CLI or the GitHub MCP tools for GitHub, and the `merge-request-review` and `trim-change` skills. If the review skill is missing, the sub-agent reviews by the same criteria without it; if the trim skill is missing, the skill goes through its checklist of local cuts itself.
 
 The folder [implement-issue/evals](implement-issue/evals/) holds seven test cases with simulated Linear and GitHub data: a clear issue whose comments change the requirements, a change next to an oversized file, an issue with contradicting requirements, a GitHub issue given by number, a blocked issue, and a small fix, once on a `main` that takes direct commits and once on a `main` whose ruleset requires a pull request. They use the layout that `claude plugin eval` reads.
+
+## polish-ui
+
+Builds or changes a user interface so the human doesn't have to send it back for small things code review never sees: margins that don't match the rest of the app, a heading as loud as its content, a label that wraps in German, a dark mode nobody opened. It runs on its own ("polish the export dialog") or inside another skill such as `implement-issue`, which then keeps owning the branch, the commits and the pull request.
+
+The skill:
+
+- Learns the app's visual language first: the design system's tokens and components, and two or three existing screens closest in purpose, which serve as references.
+- Writes a short design note before coding: hierarchy, components, spacing steps, texts in every language, and every state (empty, many items, long texts, errors, permissions), size and theme.
+- Captures screenshots of every state with a script that can be re-run each round: the project's browser test stack, Playwright against the dev server, a desktop UI test framework or the simulator.
+- Has a fresh sub-agent review only the screenshots and the reference screens, with no code and no explanation. The reviewer first says what it thinks the screen is for and where its eye goes, then lists findings rated High, Medium or Low.
+- Fixes what it agrees with and reviews again with a new sub-agent, until a round has no High or Medium finding, at most four rounds. A finding that comes back two rounds in a row sends that part back to the design step.
+- Ends with a short report of the states, sizes and themes captured, the rounds, and the findings fixed and left open, ready for the pull request.
 
 ## trim-change
 
