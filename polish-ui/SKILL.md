@@ -77,11 +77,16 @@ You judge a UI by looking at it, so capture it exactly as a user would see it. U
 
 Prefer a scripted capture over clicking by hand: you will capture every state again in every round, and a script makes the rounds comparable and cheap. Keep the script out of the change (e.g. in the project's ignored `tmp/` folder, or delete it at the end), unless the project wants screenshot tests.
 
+**When the project's own setup doesn't run here** (e.g. it starts only in Docker and the images can't be pulled, or the browser driver of its test stack doesn't match the installed browser), don't give up on screenshots. Start the app directly (its dev server with a local database), and capture with a script against it, e.g. Playwright, which is often installed. Put the data for every state in a throwaway seed script next to the capture script, so each round starts from the same data. Make the seed data consistent in itself: dates, sizes and counts that contradict each other (a bundle "valid for 90 days" whose dates are 93 days apart) look like bugs to the reviewer and cost a round.
+
+**Before each capture, make sure the app shows the current code.** Asset watchers often read their file list only at start (e.g. esbuild's glob imports): after adding a style or script file, or after a rebase or merge that brought in new files, restart the asset build, or the screenshots show stale styles that look like broken layout.
+
 Capture:
 
 - **Every state from step 2**, each in its own screenshot, set up with realistic data.
 - **Every size and theme from step 2.** Not every state needs every combination: the main state in all sizes and themes, the other states at the main size in the main theme, and the states whose layout changes with size (tables, toolbars, forms) also at the smallest size.
 - **The whole screen** for context, so the reviewer sees the new part next to navigation and neighbors, **and a close-up** of the changed part at 2x pixel density (device scale factor 2, or an element screenshot zoomed in), where details like 4px misalignments become visible.
+- **On small sizes and inside scrolling containers, the viewport, not the element.** An element screenshot of a part that scrolls under a sticky header, or of a dialog that scrolls inside itself, comes out clipped or with empty bands, and the reviewer reports that as broken design. Scroll the part into view and capture what the user sees. For a state after an action (a form submitted with errors), capture the viewport right after the action, since that is what the user is left looking at.
 - **The reference screens** from step 1, in the same size and theme.
 
 Name each file after what it shows, e.g. `01-list-many-items-desktop-light.png`, `07-delete-dialog-phone-dark.png`, and keep one folder per round (`round-1/`, `round-2/`, …).
@@ -96,7 +101,11 @@ Open every screenshot and go through the checklist in step 6. Fix what is plainl
 
 The review runs in a fresh sub-agent (in Claude Code: the `Agent` tool with the `general-purpose` agent), never in this session. You know what each element is supposed to mean, so you see the design you intended. A reviewer who only gets the screenshots sees what a user sees: whether the purpose is clear, where the eye goes, and what looks off.
 
-So the brief carries as little of your view as possible: no code, no design note, no explanation of your choices, nothing you are unsure about, no findings of earlier rounds. Only the screenshots, one neutral line per file on what it shows, and the user's task in one sentence. Give it this brief:
+So the brief carries as little of your view as possible: no code, no design note, no explanation of your choices, nothing you are unsure about, no findings of earlier rounds. Only the screenshots, one neutral line per file on what it shows, and the user's task in one sentence.
+
+One exception keeps the rounds from repeating themselves: **conventions of the whole app** that this change follows and must not change, e.g. the app's date format, where its dialogs put their buttons, or how its forms place hints under checkboxes. A fresh reviewer flags them again in every round, and you decline them every time. List them in the optional line of the brief, each only if you can point to an existing screen that does it the same way. Never use that line to explain or defend a choice of this change. Likewise, if a screenshot has a capture artifact you can't avoid (e.g. a sticky header over an element capture), say so in that file's line.
+
+Give it this brief:
 
 ```text
 You review the design of a user interface from screenshots alone. You have not seen it before,
@@ -112,6 +121,9 @@ Screenshots of the screen, open each with the Read tool:
 Reference screenshots of existing screens of the same app, for its visual language:
 <path> - <what the screen is>
 ...
+<Optional: Conventions of the whole app, which this screen follows on purpose; don't report
+them: <e.g. "dates as 'December 07, 2026'", "Cancel at the left and the primary button at the
+right edge of every dialog">.>
 
 First, before you list problems, answer briefly from the screenshots alone:
 1. What is this screen for, and what would you do first?
@@ -149,7 +161,7 @@ Then go through the findings:
 
 Then review again, in a **new** sub-agent with the same brief and the new screenshots. A reviewer who saw the last round judges the fixes against its own earlier findings; a fresh one judges the screen. Before you start it, check yourself that each fix of the last round actually shows in the new screenshots.
 
-Stop when a round brings no High or Medium finding. Stop after four rounds at the latest, and carry what remains into the report as open points. If two rounds in a row raise the same kind of finding about the same area, the problem is the design, not the details: go back to step 2 for that part instead of nudging pixels.
+Stop when a round brings no High or Medium finding. Stop after four rounds at the latest, and carry what remains into the report as open points. Each round costs a full sub-agent run, so also stop early when a round brings no High finding and the Medium ones left are all findings you decline with a reason, or changes to the whole app rather than to this screen. If two rounds in a row raise the same kind of finding about the same area, the problem is the design, not the details: go back to step 2 for that part instead of nudging pixels.
 
 ## 7. Report
 
@@ -159,6 +171,7 @@ End with a short report, to the human, or to the calling skill for its pull requ
 - the states, sizes and themes that were captured,
 - how many review rounds ran, the findings fixed per round (severity and one line each), and the ones left with the reason,
 - design decisions the human should look at, e.g. a new component or a departure from a mockup,
+- findings that concern the whole app rather than this screen (a date format, how all dialogs lay out their buttons), as suggestions for the human, kept apart from this change's open points,
 - where the final screenshots are. Attach the most telling ones (main state at the main size, smallest size, dark theme) where the human will see them: in the chat, or on the issue if the tracker's tools can upload images. A GitHub pull request description can't take uploads from here, so name the screenshots there instead of linking local paths.
 
 Delete throwaway capture scripts from the working tree, or make sure they are ignored, so they don't end up in a commit.
