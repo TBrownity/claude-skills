@@ -16,7 +16,7 @@ This skill runs on its own ("make this settings page look good", "polish the exp
 ## The run at a glance
 
 1. Understand the screen: who uses it, for what, in which real scenarios, and what the app already has.
-2. Design it before you code it: layout, hierarchy, components, states, behavior across states, inputs.
+2. Design it before you code it: layout, hierarchy, components, states, behavior across states.
 3. Build it, with realistic data.
 4. Capture screenshots of every state, viewport and theme that matters.
 5. Look yourself, and fix what is plainly wrong.
@@ -30,7 +30,7 @@ Before you design anything, answer in a few lines:
 - **Who uses it, and for what?** The one task the screen exists for, in the user's words ("see which devices still run the old version", not "render the installations table").
 - **The primary action.** What most users do here most of the time. Everything else is secondary and looks it.
 - **What the user knows when they arrive,** and what they need to know before they can act.
-- **The real scenarios,** each as a short story: when and why the user comes here, what already exists at that moment (e.g. no build uploaded yet, the program was renamed in a build not uploaded yet), and in which order they act. Name the normal case and the exceptions. Every element you add must serve one of these stories; if you can't say which one, leave it out.
+- **The real scenarios and where each value comes from,** as `implement-issue` describes them under "Think through the user's side". Inside `implement-issue` they are already written; take them from there. On its own, write them now, the same way.
 
 Then learn the app's visual language, because a screen that is beautiful on its own but foreign in the app is still wrong:
 
@@ -55,7 +55,6 @@ Write a short design note for yourself (it is not for the reviewer). For a small
   - Hints and warnings depend on saved facts (the stored value is missing from the newest build), never on what the user is typing.
   - Never warn about a choice the user just made deliberately.
   - If the right behavior isn't clear from the issue and the scenarios, don't build a guess: describe the proposed behavior to the human in a few sentences (states, what shows, when a hint appears and disappears) and build it after they agree.
-- **Inputs:** for every field, ask whether the system can derive the value (from an uploaded file, an existing record, another setting) or offer it as a choice (the programs in the uploaded build, the existing permission keys). Derive or offer it, and keep typing by hand only as a fallback. Where a wrong value would fail later (at the release, at the customer), check it when it is entered or uploaded and say so there, in the user's words, with the way to fix it.
 - **Sizes and themes:** the window or viewport sizes the app supports (at least the largest common one and the smallest supported one; for the web also a phone), light and dark theme, and other appearance settings the app has (accent colors, font scaling, right-to-left).
 
 For a new screen or a substantial redesign, build it like a mockup first: the view with realistic, hard-coded or fixture data and no behavior behind it, through steps 4 to 6 until the review is clean. Wire up the behavior afterwards. Changing a layout is cheap while nothing depends on it.

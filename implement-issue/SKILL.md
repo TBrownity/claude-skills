@@ -15,7 +15,7 @@ The run has one short window at the start where you may ask the human questions.
 
 1. Work out where the issue lives, fetch it, and check that it can be worked on: found, still open, not blocked. Only then announce the run with the banner, and turn the issue into a list of acceptance criteria.
 2. Check the starting point: repository, working tree, tools.
-3. Read the code the issue touches, size the run (small, medium or large), and ask the open questions and how much to test, all in one dialog.
+3. Read the code the issue touches, size the run (small, medium or large), think through the user's scenarios and where each value comes from, and ask the open questions and how much to test, all in one dialog.
 4. Create the branch, and for a Linear issue set it to In Progress.
 5. Implement, with tests, committing as you go.
 6. Run the tests and linters, then trim the change: remove what the issue doesn't need, without changing behavior.
@@ -153,6 +153,15 @@ Now that you know the issue and the code, decide how large the change is. The si
 
 Say the size in one line, with the reason and the way in, e.g. "Small: `json_export.py` writes the issue date as the due date. `main` doesn't require pull requests, so I'll commit the fix there directly."
 
+### Think through the user's side
+
+If the issue changes what a user does or sees (a screen, a form, a workflow, a CLI or API they call), work out two things before the dialog, in a few lines each. They are cheap now and expensive once the change is built:
+
+- **The real scenarios,** each as a short story: when and why the user gets here, what already exists at that moment (e.g. no build uploaded yet, a program renamed in a build not uploaded yet), and in which order they act. Name the normal case and the exceptions. Every element you add must serve one of these stories; if you can't say which one, leave it out. Where the scenarios allow several behaviors and nothing decides between them, that is an open question for the dialog below, not a guess to build.
+- **Where each value comes from:** for every value the user would enter, check whether the system can derive it (from an uploaded file, an existing record, another setting) or offer it as a choice (the programs in the uploaded build, the existing permission keys). Derive or offer it, and keep typing by hand only as a fallback. Where a wrong value would fail later (at the release, at the customer), check it when it is entered or uploaded and say so there, in the user's words, with the way to fix it. If deriving a value needs something the issue doesn't cover (e.g. a metadata file the build would have to ship), name it as an open question or a follow-up issue.
+
+The UI part itself, including a check of every state for contradictions, is built with `/polish-ui` (step 5).
+
 ### Ask the open questions
 
 A question is worth asking when a wrong guess would mean redoing a large part of the work, or would get the pull request rejected:
@@ -220,6 +229,8 @@ For a small fix, start with the test: write the regression test, watch it fail f
 - If an existing file is already too large, put the new logic into a new, focused unit, and change the large file only where it has to call it. Don't restructure existing code beyond what the issue needs: that would bury the actual change in a large diff. If the file wants splitting, say so in the pull request's notes.
 
 **Best practices of the language and framework:** idiomatic code, the project's formatter and linter settings, types where the project uses them, errors handled where they can be handled and never silently swallowed, input validated at the boundaries, no secrets or environment-specific values in the code.
+
+**User interfaces with `/polish-ui`.** Build the part of the issue that touches a user interface with the `polish-ui` skill, starting from the scenarios and value sources from step 3. This skill keeps owning the branch, the commits, the tests and the pull request, and the pull request carries polish-ui's report.
 
 **Keep your context lean.** Everything you read stays in your context for the rest of the run. Read the code you change, not the whole code base, and read large files in the parts you need.
 
