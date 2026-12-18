@@ -15,8 +15,8 @@ This skill runs on its own ("make this settings page look good", "polish the exp
 
 ## The run at a glance
 
-1. Understand the screen: who uses it, for what, and what the app already has.
-2. Design it before you code it: layout, hierarchy, components, states.
+1. Understand the screen: who uses it, for what, in which real scenarios, and what the app already has.
+2. Design it before you code it: layout, hierarchy, components, states, behavior across states, inputs.
 3. Build it, with realistic data.
 4. Capture screenshots of every state, viewport and theme that matters.
 5. Look yourself, and fix what is plainly wrong.
@@ -30,6 +30,7 @@ Before you design anything, answer in a few lines:
 - **Who uses it, and for what?** The one task the screen exists for, in the user's words ("see which devices still run the old version", not "render the installations table").
 - **The primary action.** What most users do here most of the time. Everything else is secondary and looks it.
 - **What the user knows when they arrive,** and what they need to know before they can act.
+- **The real scenarios,** each as a short story: when and why the user comes here, what already exists at that moment (e.g. no build uploaded yet, the program was renamed in a build not uploaded yet), and in which order they act. Name the normal case and the exceptions. Every element you add must serve one of these stories; if you can't say which one, leave it out.
 
 Then learn the app's visual language, because a screen that is beautiful on its own but foreign in the app is still wrong:
 
@@ -48,6 +49,13 @@ Write a short design note for yourself (it is not for the reviewer). For a small
 - **Spacing:** which steps of the spacing scale separate what. Related items sit closer than unrelated ones; the same relationship gets the same gap everywhere on the screen.
 - **Text:** headings, labels, help texts, button labels, empty-state text, error messages. Short, concrete, in the domain's words, consistent with the rest of the app. Buttons say what they do ("Publish release", not "OK"). Write them in every language the app supports and check the longest one fits.
 - **States:** list every state the screen can be in. Typical ones: empty, one item, many items (enough to scroll or paginate), long names and long numbers, missing optional data, loading, validation errors, a server error, disabled or read-only for users without permission, hover, focus and pressed for interactive elements, open menus, dialogs and popovers, success messages.
+- **Behavior across states:** for anything that changes with the situation (a picker with several sources, a hint, a warning), write down per state what the user sees and which actions are reachable, then check the list against the scenarios from step 1 for contradictions. The rules:
+  - Show one source or path at a time. The normal case is the default view; an exception gets a quiet, always visible secondary way in ("Name changed in a build not uploaded yet? Choose from a folder"), never a second list next to the first.
+  - Every path a scenario needs is reachable in every state where that scenario can happen.
+  - Hints and warnings depend on saved facts (the stored value is missing from the newest build), never on what the user is typing.
+  - Never warn about a choice the user just made deliberately.
+  - If the right behavior isn't clear from the issue and the scenarios, don't build a guess: describe the proposed behavior to the human in a few sentences (states, what shows, when a hint appears and disappears) and build it after they agree.
+- **Inputs:** for every field, ask whether the system can derive the value (from an uploaded file, an existing record, another setting) or offer it as a choice (the programs in the uploaded build, the existing permission keys). Derive or offer it, and keep typing by hand only as a fallback. Where a wrong value would fail later (at the release, at the customer), check it when it is entered or uploaded and say so there, in the user's words, with the way to fix it.
 - **Sizes and themes:** the window or viewport sizes the app supports (at least the largest common one and the smallest supported one; for the web also a phone), light and dark theme, and other appearance settings the app has (accent colors, font scaling, right-to-left).
 
 For a new screen or a substantial redesign, build it like a mockup first: the view with realistic, hard-coded or fixture data and no behavior behind it, through steps 4 to 6 until the review is clean. Wire up the behavior afterwards. Changing a layout is cheap while nothing depends on it.
@@ -143,6 +151,9 @@ Then list everything that looks off, unfinished or inconsistent. Check at least:
   unhelpful
 - sizes and themes: anything that breaks on the small size or in the dark theme, contrast
 - affordance: what looks clickable but isn't, or is clickable but doesn't look it
+- across the states of one element: two alternatives shown at once, a warning right after
+  a choice the user made, a way that is missing in one state but there in another
+- inputs: values the user has to type although the screen could offer or fill them in
 
 For each finding give: severity (High: a user would misunderstand or not manage the task,
 or it looks broken; Medium: clearly unpolished or inconsistent, a designer would send it
@@ -173,5 +184,11 @@ End with a short report, to the human, or to the calling skill for its pull requ
 - design decisions the human should look at, e.g. a new component or a departure from a mockup,
 - findings that concern the whole app rather than this screen (a date format, how all dialogs lay out their buttons), as suggestions for the human, kept apart from this change's open points,
 - where the final screenshots are. Attach the most telling ones (main state at the main size, smallest size, dark theme) where the human will see them: in the chat, or on the issue if the tracker's tools can upload images. A GitHub pull request description can't take uploads from here, so name the screenshots there instead of linking local paths.
+
+If screenshots go into a GitHub comment or description (e.g. committed to the branch), the human often reads them in the GitHub mobile app, which shows broken markdown for some forms. So:
+
+- no tables: one image per line, with a bold line above it saying what it shows,
+- each image as `<img src="https://github.com/<owner>/<repo>/raw/<commit sha>/<path>" alt="…">` (add `width="390"` for phone screenshots): the `/raw/` path pinned to a commit, not a `/blob/…?raw=true` link and not a branch name that moves,
+- after posting, fetch the comment's rendered HTML (`gh api -H "Accept: application/vnd.github.html+json" …/issues/comments/<id> --jq .body_html`) and check that every image became an `<img>` and none is left as literal markdown text.
 
 Delete throwaway capture scripts from the working tree, or make sure they are ignored, so they don't end up in a commit.
